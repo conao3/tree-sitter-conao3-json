@@ -1,4 +1,12 @@
-# tree-sitter-conao3-json
+<p align="center"><img src="docs/assets/banner.png" alt="tree-sitter-conao3-json: A Tree-sitter grammar that parses JSON files for editors and code tools" width="880"></p>
+
+<p align="center"><strong>A Tree-sitter grammar that parses JSON files for editors and code tools</strong></p>
+
+<p align="center"><a href="https://github.com/conao3/tree-sitter-conao3-json/stargazers"><img src="https://img.shields.io/github/stars/conao3/tree-sitter-conao3-json?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
+
+<h1>tree-sitter-conao3-json</h1>
 
 A Tree-sitter grammar for parsing JSON files.
 
