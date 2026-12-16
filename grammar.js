@@ -1,22 +1,21 @@
 /**
- * @file json parser
+ * @file JSON parser
  * @author Naoya Yamashita <conao3@gmail.com>
  * @license Apache-2.0
  */
 
-function sep1(rule, separator) {
-  return seq(rule, repeat(seq(separator, rule)));
-}
-
-function sep(rule, separator) {
-  return optional(sep1(rule, separator));
-}
-
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
+function sep(rule, separator) {
+  return optional(seq(rule, repeat(seq(separator, rule))));
+}
+
 module.exports = grammar({
   name: "conao3_json",
+
+  // JSON permits only these four whitespace characters between tokens.
+  extras: _ => [/[ \t\r\n]/],
 
   rules: {
     source_file: $ => $._value,
@@ -33,31 +32,11 @@ module.exports = grammar({
     object: $ => seq('{', sep(seq($.string, ':', $._value), ','), '}'),
     array: $ => seq('[', sep($._value, ','), ']'),
 
-    string: $ => /"[^"]*"/,
+    // Keep each literal a single token so that extras cannot appear inside it.
+    string: _ => /"(?:[^"\\\x00-\x1F]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/,
+    number: _ => /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/,
 
-    number: $ => {
-      const sign = /[+-]/
-      const onenine = /[1-9]/
-      const digit = choice('0', onenine)
-      const digits = repeat1(digit)
-      const fraction = seq('.', digits)
-      const integer = seq(
-        optional(sign),
-        digits,
-      )
-      const exponent = seq(
-        /[eE]/,
-        optional(sign),
-        digits
-      )
-      return seq(
-        integer,
-        optional(fraction),
-        optional(exponent)
-      )
-    },
-
-    boolean: $ => choice('true', 'false'),
-    null: $ => 'null',
-  }
+    boolean: _ => choice('true', 'false'),
+    null: _ => 'null',
+  },
 });

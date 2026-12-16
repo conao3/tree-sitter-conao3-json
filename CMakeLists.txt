@@ -9,22 +9,36 @@ project(tree-sitter-conao3_json
 option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 option(TREE_SITTER_REUSE_ALLOCATOR "Reuse the library allocator" OFF)
 
-set(TREE_SITTER_ABI_VERSION 14 CACHE STRING "Tree-sitter ABI version")
-if(NOT ${TREE_SITTER_ABI_VERSION} MATCHES "^[0-9]+$")
+set(PARSER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/parser.c")
+file(STRINGS "${PARSER_SOURCE}" PARSER_ABI_LINE REGEX "^#define LANGUAGE_VERSION [0-9]+$")
+string(REGEX REPLACE "^#define LANGUAGE_VERSION " "" PARSER_ABI "${PARSER_ABI_LINE}")
+set(TREE_SITTER_ABI_VERSION "${PARSER_ABI}" CACHE STRING "Tree-sitter ABI version")
+if(NOT "${TREE_SITTER_ABI_VERSION}" MATCHES "^[0-9]+$")
     unset(TREE_SITTER_ABI_VERSION CACHE)
     message(FATAL_ERROR "TREE_SITTER_ABI_VERSION must be an integer")
 endif()
 
 find_program(TREE_SITTER_CLI tree-sitter DOC "Tree-sitter CLI")
 
-add_custom_command(OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/parser.c"
-                   DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/grammar.json"
-                   COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
-                            --abi=${TREE_SITTER_ABI_VERSION}
-                   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-                   COMMENT "Generating parser.c")
+# Use the checked-in parser by default. An ABI override generates a separate
+# parser in the build directory and never modifies the checked-in C source.
+if(NOT TREE_SITTER_ABI_VERSION STREQUAL PARSER_ABI)
+    if(NOT TREE_SITTER_CLI)
+        message(FATAL_ERROR "A Tree-sitter CLI is required to generate an alternate parser ABI")
+    endif()
+    set(PARSER_DIR "${CMAKE_CURRENT_BINARY_DIR}/abi-${TREE_SITTER_ABI_VERSION}")
+    set(PARSER_SOURCE "${PARSER_DIR}/parser.c")
+    add_custom_command(OUTPUT "${PARSER_SOURCE}"
+                       DEPENDS src/grammar.json tree-sitter.json
+                       COMMAND "${CMAKE_COMMAND}" -E make_directory "${PARSER_DIR}"
+                       COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
+                                --abi=${TREE_SITTER_ABI_VERSION} --output "${PARSER_DIR}"
+                       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                       COMMENT "Generating parser for ABI ${TREE_SITTER_ABI_VERSION}"
+                       VERBATIM)
+endif()
 
-add_library(tree-sitter-conao3_json src/parser.c)
+add_library(tree-sitter-conao3_json "${PARSER_SOURCE}")
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/scanner.c)
   target_sources(tree-sitter-conao3_json PRIVATE src/scanner.c)
 endif()
@@ -41,10 +55,10 @@ set_target_properties(tree-sitter-conao3_json
                       SOVERSION "${TREE_SITTER_ABI_VERSION}.${PROJECT_VERSION_MAJOR}"
                       DEFINE_SYMBOL "")
 
+include(GNUInstallDirs)
+
 configure_file(bindings/c/tree-sitter-conao3_json.pc.in
                "${CMAKE_CURRENT_BINARY_DIR}/tree-sitter-conao3_json.pc" @ONLY)
-
-include(GNUInstallDirs)
 
 install(FILES bindings/c/tree-sitter-conao3_json.h
         DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/tree_sitter")

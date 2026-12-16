@@ -5,9 +5,10 @@
       "camelcase": "Conao3Json",
       "scope": "source.conao3_json",
       "file-types": [
-        ".json"
+        "json"
       ],
-      "injection-regex": "^conao3_json$"
+      "injection-regex": "^conao3_json$",
+      "highlights": "queries/highlights.scm"
     }
   ],
   "metadata": {

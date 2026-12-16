@@ -16,7 +16,8 @@ This project provides a Tree-sitter parser for JSON, enabling fast and accurate 
 
 ## Features
 
-- Full JSON specification support (objects, arrays, strings, numbers, booleans, null)
+- JSON syntax for objects, arrays, strings, numbers, booleans, and null
+- Syntax highlighting for object keys, values, and punctuation
 - Language bindings for C, Go, Node.js, Python, Rust, and Swift
 - Incremental parsing for efficient re-parsing on edits
 
@@ -42,8 +43,8 @@ tree-sitter-conao3-json = "0.1"
 ```bash
 git clone https://github.com/conao3/tree-sitter-conao3-json.git
 cd tree-sitter-conao3-json
-npm install
-npx tree-sitter generate
+npm ci
+npm run generate
 ```
 
 ## Usage
@@ -75,19 +76,45 @@ fn main() {
 }
 ```
 
+### Syntax highlighting
+
+The CLI uses the bundled query when highlighting a JSON file from this checkout:
+
+```bash
+tree-sitter highlight example.json
+```
+
+Editors can load [queries/highlights.scm](queries/highlights.scm) directly. Rust
+consumers can use the same query via `tree_sitter_conao3_json::HIGHLIGHTS_QUERY`.
+
+### Syntax errors
+
+Tree-sitter recovers from malformed input and still returns a tree. Check the
+root node for errors (`has_error()` in Rust) before treating the input as valid.
+This grammar recognizes JSON, not JSONC or JSON5: it rejects comments, trailing
+commas, invalid escapes, leading plus signs, and leading zeroes on integers.
+The named tree structure is unchanged; each number is now a single token.
+
 ## Development
 
 ### Running Tests
 
 ```bash
-npx tree-sitter test
+npm test
+cargo test
 ```
+
+If the Tree-sitter CLI is already installed, `tree-sitter test` runs the
+corpus without downloading any dependencies.
 
 ### Generating the Parser
 
 ```bash
-npx tree-sitter generate
+npm run generate
 ```
+
+The checked-in parser can be built with Make or CMake.
+CMake requires the CLI only to generate an alternate ABI or run its test target.
 
 ## License
 

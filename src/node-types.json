@@ -40,11 +40,6 @@
     "fields": {}
   },
   {
-    "type": "number",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "object",
     "named": true,
     "fields": {},
@@ -120,14 +115,6 @@
     "named": false
   },
   {
-    "type": ".",
-    "named": false
-  },
-  {
-    "type": "0",
-    "named": false
-  },
-  {
     "type": ":",
     "named": false
   },
@@ -145,6 +132,10 @@
   },
   {
     "type": "null",
+    "named": true
+  },
+  {
+    "type": "number",
     "named": true
   },
   {
