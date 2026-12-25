@@ -1,0 +1,3 @@
+include src/tree_sitter/*.h
+recursive-include queries *.scm
+recursive-include bindings/python/tests *.py

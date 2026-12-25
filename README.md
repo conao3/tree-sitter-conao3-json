@@ -23,10 +23,13 @@ This project provides a Tree-sitter parser for JSON, enabling fast and accurate 
 
 ## Installation
 
+Install the bindings directly from this repository. The Node.js and Rust
+bindings compile the parser, so they require a C toolchain.
+
 ### Node.js
 
 ```bash
-npm install tree-sitter-conao3-json
+npm install tree-sitter github:conao3/tree-sitter-conao3-json
 ```
 
 ### Rust
@@ -35,7 +38,8 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-tree-sitter-conao3-json = "0.1"
+tree-sitter = "0.27.3"
+tree-sitter-conao3-json = { git = "https://github.com/conao3/tree-sitter-conao3-json" }
 ```
 
 ### Building from Source
@@ -53,10 +57,10 @@ npm run generate
 
 ```javascript
 const Parser = require('tree-sitter');
-const JSON = require('tree-sitter-conao3-json');
+const Json = require('tree-sitter-conao3-json');
 
 const parser = new Parser();
-parser.setLanguage(JSON);
+parser.setLanguage(Json);
 
 const tree = parser.parse('{"key": "value"}');
 console.log(tree.rootNode.toString());
@@ -85,7 +89,8 @@ tree-sitter highlight example.json
 ```
 
 Editors can load [queries/highlights.scm](queries/highlights.scm) directly. Rust
-consumers can use the same query via `tree_sitter_conao3_json::HIGHLIGHTS_QUERY`.
+consumers can use the same query via `tree_sitter_conao3_json::HIGHLIGHTS_QUERY`,
+and Python consumers via `tree_sitter_conao3_json.HIGHLIGHTS_QUERY`.
 
 ### Syntax errors
 
@@ -93,7 +98,7 @@ Tree-sitter recovers from malformed input and still returns a tree. Check the
 root node for errors (`has_error()` in Rust) before treating the input as valid.
 This grammar recognizes JSON, not JSONC or JSON5: it rejects comments, trailing
 commas, invalid escapes, leading plus signs, and leading zeroes on integers.
-The named tree structure is unchanged; each number is now a single token.
+Every string and number, including its escapes or exponent, is a single token.
 
 ## Development
 
@@ -101,7 +106,18 @@ The named tree structure is unchanged; each number is now a single token.
 
 ```bash
 npm test
+npm run test:node
 cargo test
+go test ./...
+```
+
+`npm ci` compiles the Node.js addon that `npm run test:node` loads. To test the
+Python binding, install the package with its `core` extra and run its tests:
+
+```bash
+python -m venv .venv
+.venv/bin/pip install '.[core]'
+.venv/bin/python -m unittest discover -s bindings/python/tests
 ```
 
 If the Tree-sitter CLI is already installed, `tree-sitter test` runs the
@@ -112,6 +128,9 @@ corpus without downloading any dependencies.
 ```bash
 npm run generate
 ```
+
+Commit the regenerated files in `src` together with grammar changes; CI rejects
+a checked-in parser that differs from the generator output.
 
 The checked-in parser can be built with Make or CMake.
 CMake requires the CLI only to generate an alternate ABI or run its test target.

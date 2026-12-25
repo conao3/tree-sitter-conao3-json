@@ -17,20 +17,64 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Install Tree-sitter CLI
         run: npm install --global tree-sitter-cli@0.27.3
       - name: Run grammar corpus tests
         run: npm test
+      - name: Check that the generated parser is up to date
+        run: |
+          npm run generate
+          git diff --exit-code -- src
       - name: Check Rust formatting
         run: cargo fmt --check
       - name: Lint Rust bindings
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test Rust bindings
-        run: cargo test
+        run: cargo test --locked
+
+  bindings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Test Node.js binding
+        run: |
+          npm ci
+          npm run test:node
+      - name: Test Go binding
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Test Python binding built from the source distribution
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install build
+          .venv/bin/python -m build
+          .venv/bin/pip install 'tree-sitter~=0.27.0' dist/*.whl
+          .venv/bin/python -m unittest discover -s bindings/python/tests
+      - name: Build C library with Make
+        run: |
+          make
+          grep -x 'Description: json parser' tree-sitter-conao3_json.pc
+      - name: Build C library with CMake
+        run: |
+          cmake -S . -B build/cmake
+          cmake --build build/cmake

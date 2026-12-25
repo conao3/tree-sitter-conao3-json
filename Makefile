@@ -5,6 +5,7 @@ endif
 LANGUAGE_NAME := tree-sitter-conao3_json
 HOMEPAGE_URL := https://github.com/conao3/tree-sitter-conao3-json
 VERSION := 0.1.0
+DESCRIPTION := json parser
 
 # repository
 SRC_DIR := src
